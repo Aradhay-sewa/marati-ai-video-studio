@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env }) {
         },
         body: JSON.stringify({
           text,
-          target_language_code: "mr-IN",
+          language_code: "mr-IN",
           model: "bulbul:v3",
           speaker: "aditya",
           pace: 1.0,
