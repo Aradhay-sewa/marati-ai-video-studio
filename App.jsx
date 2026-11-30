@@ -1,9 +1,125 @@
-import React,{useState}from"react";
-export default function App(){const [mode,M]=useState("manual"),[script,S]=useState(""),[format,F]=useState("short"),[style,T]=useState("cinematic"),[voice,V]=useState("female"),[subs,U]=useState("none"),[msg,G]=useState("");
-const save=()=>{if(!script.trim())return G("आधी स्क्रिप्ट लिहा.");let a=JSON.parse(localStorage.getItem("mai-history")||"[]");a=[{text:script,time:Date.now()},...a].filter(x=>Date.now()-x.time<86400000);localStorage.setItem("mai-history",JSON.stringify(a));G("ड्राफ्ट ब्राउझरमध्ये सेव्ह झाला.");};
-return <main><header><b>MARATHI AI VIDEO STUDIO</b><span>ADMIN</span></header><section className="hero"><small>✦ AI CREATOR STUDIO</small><h1>तुमची मराठी स्क्रिप्ट,<br/><i>प्रोफेशनल व्हिडिओ</i></h1><p>स्क्रिप्ट तयार करा किंवा पेस्ट करा. दृश्ये, आवाज आणि व्हिडिओ पुढील टप्प्यात जोडा.</p></section>
-<section><h2>① स्क्रिप्ट तयार करा</h2><nav><button className={mode==="ai"?"on":""} onClick={()=>M("ai")}>AI स्क्रिप्ट</button><button className={mode==="manual"?"on":""} onClick={()=>M("manual")}>स्वतःची स्क्रिप्ट</button></nav><label>{mode==="ai"?"विषय / योजनेचे नाव":"मराठी स्क्रिप्ट"}</label><textarea rows="8" value={script} onChange={e=>S(e.target.value)} placeholder={mode==="ai"?"उदा. सरकारी योजनेचे नाव आणि मुद्दे लिहा":"तुमची मराठी स्क्रिप्ट येथे पेस्ट करा..."}/><p className="note">AI स्क्रिप्ट निर्मिती व सरकारी माहितीची अधिकृत पडताळणी जोडण्यासाठी सुरक्षित backend/API आवश्यक आहे.</p><button className="gold" onClick={()=>G(mode==="ai"?"AI API जोडल्यावर स्क्रिप्ट तयार होईल. सरकारी माहिती अधिकृत स्रोतांवरून पडताळा.":"स्क्रिप्ट मिळाली. पुढील टप्प्यात दृश्यांमध्ये विभागता येईल.")}>✦ {mode==="ai"?"AI स्क्रिप्ट तयार करा":"स्क्रिप्ट तपासा"}</button><button onClick={save}>ड्राफ्ट सेव्ह</button>{msg&&<p className="note">{msg}</p>}</section>
-<section><h2>② व्हिडिओ सेटिंग्ज</h2><label>व्हिडिओ प्रकार</label><nav><button className={format==="short"?"on":""} onClick={()=>F("short")}>Short 9:16</button><button className={format==="long"?"on":""} onClick={()=>F("long")}>Long 16:9</button></nav><label>व्हिडिओ स्टाइल</label><nav><button className={style==="cinematic"?"on":""} onClick={()=>T("cinematic")}>Dark / Neon</button><button className={style==="explainer"?"on":""} onClick={()=>T("explainer")}>White Cartoon</button></nav><div className="grid"><div><label>आवाज</label><select value={voice} onChange={e=>V(e.target.value)}><option value="female">AI महिला मराठी</option><option value="male">AI पुरुष मराठी</option><option value="upload">स्वतःचा आवाज अपलोड</option></select></div><div><label>सबटायटल</label><select value={subs} onChange={e=>U(e.target.value)}><option value="none">नको</option><option value="auto">AI Auto</option><option value="manual">Manual</option></select></div></div><p className="note">AI फोटो, AI संगीत, Marathi TTS आणि MP4 rendering पुढील integration मध्ये जोडायचे आहेत.</p></section>
-<section><h2>③ चॅनेल ब्रँडिंग</h2><div className="brand"><b>TECH YOJANA UPDATE</b><small>अपलोड केलेला लोगो पुढील टप्प्यात जोडायचा आहे.</small></div></section>
-<section><h2>④ 24 तासांची History</h2><p className="note">या starter मध्ये ड्राफ्ट फक्त या ब्राउझरमध्ये सेव्ह होतात. Cloud storage आणि server-side auto-delete अजून जोडलेले नाही.</p></section>
-<footer>BLACK + GOLD • MOBILE FIRST</footer></main>}
+import React, { useState } from "react";
+
+export default function App() {
+  const [script, setScript] = useState("");
+  const [voice, setVoice] = useState("male");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function previewVoice() {
+    if (!script.trim()) {
+      setMsg("आधी मराठी स्क्रिप्ट लिहा.");
+      return;
+    }
+
+    setLoading(true);
+    setMsg("Sarvam AI आवाज तयार करत आहे...");
+
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          text: script,
+          voice: voice
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "आवाज तयार झाला नाही.");
+      }
+
+      const audioBlob = await response.blob();
+      const newAudioUrl = URL.createObjectURL(audioBlob);
+
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+
+      setAudioUrl(newAudioUrl);
+      setMsg("आवाज तयार झाला! खाली Play करा.");
+
+    } catch (error) {
+      setMsg("त्रुटी: " + error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main>
+      <header>
+        <b>MARATHI AI VIDEO STUDIO</b>
+        <span>ADMIN</span>
+      </header>
+
+      <section className="hero">
+        <small>✦ AI CREATOR STUDIO</small>
+        <h1>
+          तुमची मराठी स्क्रिप्ट,
+          <br />
+          <i>प्रोफेशनल व्हिडिओ</i>
+        </h1>
+        <p>मराठी स्क्रिप्टसाठी AI आवाज तयार करा.</p>
+      </section>
+
+      <section>
+        <h2>① मराठी स्क्रिप्ट</h2>
+
+        <label>तुमची स्क्रिप्ट येथे लिहा</label>
+
+        <textarea
+          rows="8"
+          value={script}
+          onChange={(e) => setScript(e.target.value)}
+          placeholder="उदा. नमस्कार मित्रांनो, आज आपण एका महत्त्वाच्या सरकारी योजनेची माहिती जाणून घेणार आहोत..."
+        />
+      </section>
+
+      <section>
+        <h2>② Sarvam AI प्रोफेशनल आवाज</h2>
+
+        <label>आवाज निवडा</label>
+
+        <nav>
+          <button
+            className={voice === "male" ? "on" : ""}
+            onClick={() => setVoice("male")}
+          >
+            पुरुष आवाज
+          </button>
+
+          <button
+            className={voice === "female" ? "on" : ""}
+            onClick={() => setVoice("female")}
+          >
+            महिला आवाज
+          </button>
+        </nav>
+
+        <button
+          className="gold"
+          onClick={previewVoice}
+          disabled={loading}
+        >
+          {loading ? "आवाज तयार होत आहे..." : "🎙️ आवाज तयार करा / Preview"}
+        </button>
+
+        {msg && <p className="note">{msg}</p>}
+
+        {audioUrl && (
+          <div>
+            <label>तयार झालेला AI आवाज</label>
+            <audio controls src={audioUrl} />
+          </div>
+        )}
+      </section>
+
+      <footer>
+        TECH YOJANA UPDATE • BLACK + GOLD
+      </footer>
+    </main>
+  );
+}
