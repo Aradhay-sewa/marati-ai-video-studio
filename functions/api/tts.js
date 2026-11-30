@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const { text } = await request.json();
+    const { text, voice } = await request.json();
 
     if (!text || !text.trim()) {
       return Response.json(
@@ -35,7 +35,7 @@ export async function onRequestPost({ request, env }) {
           text,
           language_code: "mr-IN",
           model: "bulbul:v3",
-          speaker: "aditya",
+          speaker: voice === "female" ? "priya" : "ratan",
           pace: 1.0,
           pitch: 0.0,
           loudness: 1.0,
