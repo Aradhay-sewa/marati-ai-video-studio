@@ -4,22 +4,27 @@ export async function onRequestPost({ request, env }) {
 
     if (!text || !text.trim()) {
       return Response.json(
-        { error: "कृपया निवेदनासाठी मजकूर टाका." },
+        { error: "कृपया मराठी स्क्रिप्ट टाका." },
+        { status: 400 }
+      );
+    }
+
+    if (text.trim().length > 3500) {
+      return Response.json(
+        { error: "एका वेळी जास्तीत जास्त 3500 अक्षरे वापरा." },
         { status: 400 }
       );
     }
 
     if (!env.SARVAM_API_KEY) {
       return Response.json(
-        { error: "SARVAM_API_KEY सेट केलेली नाही." },
+        { error: "SARVAM_API_KEY Cloudflare मध्ये उपलब्ध नाही." },
         { status: 500 }
       );
     }
 
     const speaker =
-      voice === "female"
-        ? "neha_mr_narration"
-        : "soham_mr_narration";
+      voice === "female" ? "priya" : "ratan";
 
     const response = await fetch(
       "https://api.sarvam.ai/text-to-speech/stream",
@@ -31,14 +36,13 @@ export async function onRequestPost({ request, env }) {
         },
         body: JSON.stringify({
           text: text.trim(),
-          target_language_code: "mr-IN",
+          model: "bulbul:v3",
           language_code: "mr-IN",
-          model: "bulbul:v4-flash",
           speaker: speaker,
-          pace: 1.0,
-          pitch: 0.05,
+          pace: 1.05,
+          pitch: 0.0,
           loudness: 1.1,
-          temperature: 0.65,
+          temperature: 0.7,
           output_audio_codec: "mp3",
           speech_sample_rate: 24000
         })
@@ -46,12 +50,12 @@ export async function onRequestPost({ request, env }) {
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const details = await response.text();
 
       return Response.json(
         {
           error: "Sarvam Voice API Error",
-          details: errorText
+          details: details
         },
         { status: response.status }
       );
@@ -68,7 +72,7 @@ export async function onRequestPost({ request, env }) {
   } catch (error) {
     return Response.json(
       {
-        error: "Voice तयार करताना समस्या आली.",
+        error: "आवाज तयार करताना समस्या आली.",
         details: error.message
       },
       { status: 500 }
