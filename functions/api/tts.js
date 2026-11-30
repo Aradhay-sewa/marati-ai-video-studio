@@ -34,8 +34,9 @@ export async function onRequestPost({ request, env }) {
         body: JSON.stringify({
           text,
           language_code: "mr-IN",
-          model: "bulbul:v3",
-          speaker: voice === "female" ? "priya" : "ratan",
+          model: "bulbul:v4",
+          speaker: voice === "female" ? "neha_mr_narration" : "soham_mr_narration",
+         
           pace: 1.0,
           pitch: 0.0,
           loudness: 1.0,
